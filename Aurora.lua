@@ -4278,7 +4278,12 @@ ThemeManager.BuiltInThemes = {
     
         if typeof(Config.Position) ~= 'UDim2' then Config.Position = _UDim2fromOffset(175, 50) end
         if typeof(Config.Size) ~= 'UDim2' then Config.Size = _UDim2fromOffset(801, 600) end
-        if typeof(Config.Color) ~= 'Color3' then Config.Color = Library.FontColor end
+        if typeof(Config.Color) ~= 'Color3' then 
+            Config.Color = Library.FontColor 
+        end
+        if typeof(Config.Color) ~= 'Color3' then
+            Config.Color = _Color3FromRGB(255, 255, 255)
+        end
 
         if Config.Center then
             Config.AnchorPoint = _Vector2New(0.5, 0.5)
@@ -9024,21 +9029,25 @@ do --Funcs
             end
         end
 
-        Events.PlayerChatted.OnClientEvent:Connect(function(senderName, message, isTeam, isRadio)
-            local sender = Players:FindFirstChild(senderName)
-            if sender then
-                HandlePlayerChat(sender, message, isTeam, isRadio)
-            end
-        end)
-
-        Events.SendMsg.OnClientEvent:Connect(function(message, color)
-            if message and typeof(message) == "string" and message ~= "" then
-                if not (message:find(" has joined the server.") and message:find(LocalPlayer.Name)) then
-                    ShiftChatLines()
-                    AddMessage(nil, message, nil, color or Color3.new(1, 1, 1), {}, {})
+        if _FindFirstChild(Events, "PlayerChatted") then
+            Events.PlayerChatted.OnClientEvent:Connect(function(senderName, message, isTeam, isRadio)
+                local sender = Players:FindFirstChild(senderName)
+                if sender then
+                    HandlePlayerChat(sender, message, isTeam, isRadio)
                 end
-            end
-        end)
+            end)
+        end
+
+        if _FindFirstChild(Events, "SendMsg") then
+            Events.SendMsg.OnClientEvent:Connect(function(message, color)
+                if message and typeof(message) == "string" and message ~= "" then
+                    if not (message:find(" has joined the server.") and message:find(LocalPlayer.Name)) then
+                        ShiftChatLines()
+                        AddMessage(nil, message, nil, color or Color3.new(1, 1, 1), {}, {})
+                    end
+                end
+            end)
+        end
         
         LocalPlayer.CharacterAdded:Connect(function(char) 
             repeat
@@ -9204,14 +9213,20 @@ do -- Hooks
         return oldIndex(self, k)
     end)
     local oldNIndex; oldNIndex = hookmetamethod(game, "__newindex", function(self, k, v)
+        if not self or not k then
+            return oldNIndex(self, k, v)
+        end
+        
         if self == workspace.CurrentCamera and k == "CFrame" then
             if Flags["Remove_Recoil"] and tostring(getcallingscript()) == "Client"  then
                 return
             end
         end
-        if Flags["Remove_Scope"] and self.Name == "Blur" and self.Parent.Name == "Scope" then
+        
+        if Flags["Remove_Scope"] and typeof(self) == "Instance" and self.Name == "Blur" and self.Parent and self.Parent.Name == "Scope" and k == "Size" then
             v = 0
         end
+        
         return oldNIndex(self, k, v)
     end)
     local visualizeshit = require(game.ReplicatedStorage.VisualizeModule)
