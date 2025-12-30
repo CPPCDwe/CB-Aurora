@@ -161,6 +161,11 @@ local spring = loadstring(_HttpGet(game, "https://raw.githubusercontent.com/Quen
 local Signaling = loadstring(_HttpGet(game, "https://raw.githubusercontent.com/Quenty/NevermoreEngine/version2/Modules/Shared/Events/Signal.lua"))()
 local Events = replicatedStorage:WaitForChild("Events", 1/0)
 local HitPart = Events:WaitForChild("HitPart", 1/0)
+_TaskSpawn(function()
+    _Pcall(function()
+        Events.ControlTurn = Events:WaitForChild("ControlTurn", 10)
+    end)
+end)
 local playerSpawned = Signaling.new()
 local playerDied = Signaling.new()
 local Crosshairs = LocalPlayer.PlayerGui.GUI.Crosshairs
@@ -6839,7 +6844,9 @@ do --Funcs
             end
     
             local isClimbing = LocalPlayer.Character and _FindFirstChild(LocalPlayer.Character, "Climbing") ~= nil
-            Events.ControlTurn:FireServer(angle, isClimbing)
+            if Events.ControlTurn then
+                Events.ControlTurn:FireServer(angle, isClimbing)
+            end
         end
     
     
@@ -6973,9 +6980,14 @@ do --Funcs
     Esp.imagecache = {}
     function Esp.createDrawing(type, prop)
         local obj = Drawing.new(type)
-        if prop then
+        if prop and _Type(prop) == "table" then
             for index,value in next, prop do
-                obj[index] = value
+                local success = _Pcall(function()
+                    obj[index] = value
+                end)
+                if not success then
+                    warn("Failed to set property " .. _tostring(index) .. " on Drawing object")
+                end
             end
         end
         _TableInsert(Esp.allDrawingObjects, obj)
@@ -7101,81 +7113,88 @@ do --Funcs
         }
 
         function Esp.initializeDrawingObjects(onScreen, offScreen, general)
+            local function safeGetTransparency(prop)
+                if prop and _Type(prop) == "table" and prop.Transparency then
+                    return prop.Transparency
+                end
+                return 1
+            end
+            
             onScreen.outlineBox         = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.outlineBox),
-                originalTransparency = Esp.defaultProp.outlineBox.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.outlineBox)
             }
             onScreen.box                = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.box),
-                originalTransparency = Esp.defaultProp.box.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.box)
             }
             onScreen.boxFilled          = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.boxFilled),
-                originalTransparency = Esp.defaultProp.boxFilled.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.boxFilled)
             }
             onScreen.healthBarOutline   = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.healthBarOutline),
-                originalTransparency = Esp.defaultProp.healthBarOutline.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.healthBarOutline)
             }
             onScreen.healthBarOutlineOutline   = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.healthBarOutlineOutline),
-                originalTransparency = Esp.defaultProp.healthBarOutline.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.healthBarOutline)
             }
             onScreen.healthBar          = {
                 object = Esp.createDrawing("Square", Esp.defaultProp.healthBar),
-                originalTransparency = Esp.defaultProp.healthBar.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.healthBar)
             }
 
             for i = 1, Esp.gradentHealthBarSegments do
                 onScreen["healthBarSegment" .. i]       = {
                     object = Esp.createDrawing("Square", Esp.defaultProp.healthBar),
-                    originalTransparency = Esp.defaultProp.healthBar.Transparency
+                    originalTransparency = safeGetTransparency(Esp.defaultProp.healthBar)
                 }
             end
 	    	   
             onScreen.nameTag            = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.nameTag),
-                originalTransparency = Esp.defaultProp.nameTag.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.nameTag)
             }
             onScreen.heldWeapon         = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.heldWeapon),
-                originalTransparency = Esp.defaultProp.heldWeapon.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.heldWeapon)
             }
             onScreen.healthNumber       = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.healthNumber),
-                originalTransparency = Esp.defaultProp.healthNumber.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.healthNumber)
             }
             onScreen.distanceTag        = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.distanceTag),
-                originalTransparency = Esp.defaultProp.distanceTag.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.distanceTag)
             }
             onScreen.armorTag        = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.flags),
-                originalTransparency = Esp.defaultProp.flags.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.flags)
             }
             onScreen.bombTag		= {
                 object = Esp.createDrawing("Text", Esp.defaultProp.flags),
-                originalTransparency = Esp.defaultProp.flags.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.flags)
             }
             onScreen.moneyTag        = {
                 object = Esp.createDrawing("Text", Esp.defaultProp.flags),
-                originalTransparency = Esp.defaultProp.flags.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.flags)
             }
             offScreen.oofArrow          = {
                 object = Esp.createDrawing("Triangle", Esp.defaultProp.oofArrow),
-                originalTransparency = Esp.defaultProp.oofArrow.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.oofArrow)
             }
             offScreen.oofArrowOutline   = {
                 object = Esp.createDrawing("Triangle", Esp.defaultProp.oofArrowOutline),
-                originalTransparency = Esp.defaultProp.oofArrowOutline.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.oofArrowOutline)
             }
             onScreen.cameraCircle        = {
                 object = Esp.createDrawing("Circle", Esp.defaultProp.cameraCircle),
-                originalTransparency = Esp.defaultProp.cameraCircle.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.cameraCircle)
             }
             general.snapLine            = {
                 object = Esp.createDrawing("Line", Esp.defaultProp.snapLine),
-                originalTransparency = Esp.defaultProp.snapLine.Transparency
+                originalTransparency = safeGetTransparency(Esp.defaultProp.snapLine)
             }
         end
 
@@ -9089,7 +9108,8 @@ do -- Hooks
         local args = {...}
         local method = getnamecallmethod()
         if method == "FireServer" then
-            if self.Name == Events.ControlTurn.Name then
+            local controlTurnName = _Pcall(function() return Events.ControlTurn and Events.ControlTurn.Name end)
+            if controlTurnName and self.Name == controlTurnName then
                 local pitchMode = Flags["AntiAim_Pitch"]
                 local extend = Flags["AntiAim_ExtendPitch"]
                 if Flags["AntiAim_Enabled"] then
@@ -9207,24 +9227,47 @@ do -- Hooks
     end)
     
     local oldIndex; oldIndex = hookmetamethod(game, "__index", function(self, k)
-        if k == "Velocity" and self.Parent == LocalPlayer.Character and Misc.fakehrp then
-            return oldIndex(Misc.fakehrp, k)
+        local success, result = _Pcall(function()
+            if k == "Velocity" and self and self.Parent == LocalPlayer.Character and Misc.fakehrp then
+                return oldIndex(Misc.fakehrp, k)
+            end
+        end)
+        
+        if success and result then
+            return result
         end
+        
         return oldIndex(self, k)
     end)
     local oldNIndex; oldNIndex = hookmetamethod(game, "__newindex", function(self, k, v)
-        if not self or not k then
-            return oldNIndex(self, k, v)
-        end
-        
-        if self == workspace.CurrentCamera and k == "CFrame" then
-            if Flags["Remove_Recoil"] and tostring(getcallingscript()) == "Client"  then
+        -- Защита от ошибок
+        local success, err = _Pcall(function()
+            if not self or not k then
                 return
             end
-        end
+            
+            -- Remove Recoil
+            if self == workspace.CurrentCamera and k == "CFrame" then
+                if Flags["Remove_Recoil"] and tostring(getcallingscript()) == "Client" then
+                    return true -- Сигнал что нужно прервать
+                end
+            end
+            
+            -- Remove Scope
+            if Flags["Remove_Scope"] then
+                local selfType = _Typeof(self)
+                if selfType == "Instance" then
+                    local nameSuccess, selfName = _Pcall(function() return self.Name end)
+                    local parentSuccess, parentName = _Pcall(function() return self.Parent and self.Parent.Name end)
+                    if nameSuccess and selfName == "Blur" and parentSuccess and parentName == "Scope" and k == "Size" then
+                        v = 0
+                    end
+                end
+            end
+        end)
         
-        if Flags["Remove_Scope"] and typeof(self) == "Instance" and self.Name == "Blur" and self.Parent and self.Parent.Name == "Scope" and k == "Size" then
-            v = 0
+        if success and err == true then
+            return -- Прерываем если Remove_Recoil сработал
         end
         
         return oldNIndex(self, k, v)
